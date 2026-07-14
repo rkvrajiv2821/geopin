@@ -22,9 +22,8 @@ services:
     build: !reset null
     image: node:20-alpine
     working_dir: /app
-    # Container port matches the base file's published mapping (3000:80) so we
-    # don't have to redeclare/merge `ports` here (Compose concatenates list
-    # keys across files, so redeclaring would publish host port 3000 twice).
+    # Host port comes from FRONTEND_PORT (see docker-compose.yml) so it can be
+    # remapped per-machine via .env without touching this file.
     command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0 --port 80"]
     volumes:
       - ./frontend:/app
