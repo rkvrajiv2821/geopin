@@ -1,9 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./context/AuthContext";
-import { PageWrapper } from "./components/layout/PageWrapper";
-import { MeshBackground } from "./components/layout/MeshBackground";
-import { GlassCard } from "./components/ui/GlassCard";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -25,25 +22,13 @@ import ClientPortalProfilePage from "./pages/client-portal/ClientPortalProfilePa
 
 const queryClient = new QueryClient();
 
-function HomePlaceholder() {
-  return (
-    <PageWrapper className="flex items-center justify-center p-6">
-      <MeshBackground />
-      <GlassCard className="max-w-md text-center">
-        <h1 className="text-2xl font-semibold text-white mb-2">GeoPin AI</h1>
-        <p className="text-white/70">Frontend foundation is ready.</p>
-      </GlassCard>
-    </PageWrapper>
-  );
-}
-
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<HomePlaceholder />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
