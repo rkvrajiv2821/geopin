@@ -28,6 +28,20 @@ particular:
   - Response field names (`title`, `categories.primaryCategory`,
     `metadata.duplicateLocation`, etc.) are inferred from Google's
     documented Location resource schema and may need adjustment.
+  - `list_reviews` / `reply_to_review` (added for Module 8, the AI review
+    responder) assume review resources hang off the same
+    `settings.GBP_API_BASE_URL` host and follow the same
+    `/{resource_name}/sub-resource` shape as `get_location_details`, for
+    consistency with the rest of this module. In reality, Google's Reviews
+    surface has historically lived on the separate legacy My Business API
+    v4 host (`mybusiness.googleapis.com/v4`,
+    `accounts/{accountId}/locations/{locationId}/reviews`), not the newer
+    Business Information API host used here. **This must be validated
+    against Google's current API docs before going live** — the base URL
+    and/or resource path may need to change. Response field names
+    (`reviewId`/`name`, `reviewer.displayName`, `reviewer.profilePhotoUrl`,
+    `starRating` as a `ONE`..`FIVE` enum string, `comment`, `createTime`)
+    are inferred from the documented legacy Review resource schema.
 
 Keep these functions narrow and typed — this is not a full GBP SDK, just
 what discovery + sync need.
@@ -114,6 +128,120 @@ async def get_location_details(access_token: str, location_resource_name: str) -
             f"/{location_resource_name}",
             headers=_auth_headers(access_token),
             params={"readMask": _LOCATION_READ_MASK},
+        )
+        response.raise_for_status()
+        return response.json()
+
+
+async def update_location_profile(
+    access_token: str,
+    location_resource_name: str,
+    description: str,
+    categories: list[str],
+) -> dict:
+    """Push a generated description + category list to a GBP location.
+
+    ASSUMPTION / UNVERIFIED EXTERNAL API SHAPE (flag for later validation):
+    the older My Business API v4 `Location` resource had a plain
+    "description"-like field directly on the location; the current Business
+    Information API v1 `Location` resource this module targets does not.
+    The closest documented equivalent is `profile.description` on the
+    `Location` resource. This function assumes that shape:
+
+        PATCH /{location_resource_name}?updateMask=profile.description,categories
+        {
+          "profile": {"description": "..."},
+          "categories": {
+            "primaryCategory": {"displayName": "..."},
+            "additionalCategories": [{"displayName": "..."}, ...]
+          }
+        }
+
+    It also assumes `categories.primaryCategory`/`additionalCategories`
+    accept a bare `{"displayName": ...}` object rather than requiring a
+    resolved Google `categoryId` (Google's real API generally expects a
+    `categoryId` from its category taxonomy, not a free-text display name —
+    resolving display names to category ids would require an additional
+    Category Search API call not implemented here). **This should be
+    validated against Google's current API docs/a live call before going
+    live**, consistent with the other ASSUMPTION notes in this module.
+
+    `categories[0]` (if present) is sent as `primaryCategory`; any remaining
+    entries are sent as `additionalCategories`.
+    """
+    primary_category = None
+    additional_categories: list[dict[str, str]] = []
+    if categories:
+        primary_category = {"displayName": categories[0]}
+        additional_categories = [{"displayName": name} for name in categories[1:]]
+
+    body: dict = {
+        "profile": {"description": description},
+        "categories": {
+            "primaryCategory": primary_category,
+            "additionalCategories": additional_categories,
+        },
+    }
+
+    async with httpx.AsyncClient(timeout=15.0, base_url=settings.GBP_API_BASE_URL) as client:
+        response = await client.patch(
+            f"/{location_resource_name}",
+            headers=_auth_headers(access_token),
+            params={"updateMask": "profile.description,categories"},
+            json=body,
+        )
+        response.raise_for_status()
+        return response.json()
+
+
+async def list_reviews(access_token: str, location_resource_name: str) -> list[dict]:
+    """Fetch reviews for a single GBP location (Module 8: AI review responder).
+
+    ASSUMPTION / UNVERIFIED EXTERNAL API SHAPE — see module docstring. This
+    assumes:
+
+        GET /{location_resource_name}/reviews
+
+    on the same `settings.GBP_API_BASE_URL` host as the rest of this module,
+    returning `{"reviews": [...], "nextPageToken": ...}`. Pagination is not
+    implemented here (matching `list_accessible_locations`'s single-page
+    fetch of locations-per-account) — this MVP fetches a single page only.
+
+    `location_resource_name` is the Google resource name as stored on
+    `GbpLocation.google_location_id`, e.g. "locations/12345".
+
+    Each returned dict is a raw Google "Review" resource. Callers
+    (`app.services.review_service.sync_reviews`) are responsible for mapping
+    these onto `Review` rows.
+    """
+    async with httpx.AsyncClient(timeout=15.0, base_url=settings.GBP_API_BASE_URL) as client:
+        response = await client.get(
+            f"/{location_resource_name}/reviews",
+            headers=_auth_headers(access_token),
+        )
+        response.raise_for_status()
+        return response.json().get("reviews", [])
+
+
+async def reply_to_review(access_token: str, review_resource_name: str, reply_text: str) -> dict:
+    """Publish (or overwrite) the business's reply to a single review.
+
+    ASSUMPTION / UNVERIFIED EXTERNAL API SHAPE — see module docstring. This
+    assumes Google's documented `Reviews.updateReply` shape:
+
+        PUT /{review_resource_name}/reply
+        {"comment": "<reply_text>"}
+
+    `review_resource_name` is the Google resource name for the review being
+    replied to (e.g. as returned in a review's `name` field from
+    `list_reviews`), NOT including the trailing `/reply` segment — that is
+    appended here.
+    """
+    async with httpx.AsyncClient(timeout=15.0, base_url=settings.GBP_API_BASE_URL) as client:
+        response = await client.put(
+            f"/{review_resource_name}/reply",
+            headers=_auth_headers(access_token),
+            json={"comment": reply_text},
         )
         response.raise_for_status()
         return response.json()

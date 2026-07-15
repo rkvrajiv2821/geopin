@@ -45,13 +45,20 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 # ---------------------------------------------------------------------------
 # Routers
 # ---------------------------------------------------------------------------
-from app.routers import agencies, auth, clients, gbp, onboarding  # noqa: E402
+from app.routers import agencies, ai, ai_onboarding, audits, auth, clients, gbp, notifications, onboarding, reviews  # noqa: E402
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(agencies.router, prefix="/api/v1")
 app.include_router(clients.router, prefix="/api/v1")
 app.include_router(onboarding.router, prefix="/api/v1")
 app.include_router(gbp.router, prefix="/api/v1")
+app.include_router(ai.router, prefix="/api/v1")
+app.include_router(ai_onboarding.router, prefix="/api/v1")
+app.include_router(notifications.router, prefix="/api/v1")
+app.include_router(audits.router, prefix="/api/v1")
+app.include_router(audits.ai_audits_router, prefix="/api/v1")
+app.include_router(reviews.router, prefix="/api/v1")
+app.include_router(reviews.ai_router, prefix="/api/v1")
 
 
 @app.get("/health")

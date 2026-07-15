@@ -19,6 +19,13 @@ import OnboardingInviteAcceptPage from "./pages/OnboardingInviteAcceptPage";
 import ClientOnboardingWizardPage from "./pages/ClientOnboardingWizardPage";
 import ClientPortalDashboardPage from "./pages/client-portal/ClientPortalDashboardPage";
 import ClientPortalProfilePage from "./pages/client-portal/ClientPortalProfilePage";
+import AiOnboardingDraftPage from "./pages/AiOnboardingDraftPage";
+import ReviewsListPage from "./pages/ReviewsListPage";
+import ReviewDetailPage from "./pages/ReviewDetailPage";
+import PortalReviewsPage from "./pages/client-portal/PortalReviewsPage";
+import AuditPage from "./pages/AuditPage";
+import PortalAuditPage from "./pages/client-portal/PortalAuditPage";
+import NotificationsPage from "./pages/NotificationsPage";
 
 const queryClient = new QueryClient();
 
@@ -138,6 +145,62 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={["client_owner"]}>
                   <ClientPortalProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/clients/:id/onboarding/ai-draft"
+              element={
+                <ProtectedRoute>
+                  <AiOnboardingDraftPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/clients/:id/reviews"
+              element={
+                <ProtectedRoute>
+                  <ReviewsListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/clients/:clientId/reviews/:id"
+              element={
+                <ProtectedRoute>
+                  <ReviewDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/portal/reviews"
+              element={
+                <ProtectedRoute allowedRoles={["client_owner"]}>
+                  <PortalReviewsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/clients/:id/audit"
+              element={
+                <ProtectedRoute>
+                  <AuditPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/portal/audit"
+              element={
+                <ProtectedRoute allowedRoles={["client_owner"]}>
+                  <PortalAuditPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <NotificationsPage />
                 </ProtectedRoute>
               }
             />

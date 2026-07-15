@@ -3,6 +3,7 @@ import { PageWrapper } from "../components/layout/PageWrapper";
 import { GlassCard } from "../components/ui/GlassCard";
 import { GradientButton } from "../components/ui/GradientButton";
 import { AnimatedList } from "../components/ui/AnimatedList";
+import { NotificationBell } from "../components/notifications/NotificationBell";
 import { useAuth } from "../hooks/useAuth";
 import { useClients } from "../hooks/useClients";
 import type { ClientBusiness } from "../types/client";
@@ -52,7 +53,10 @@ export default function DashboardPage() {
   return (
     <PageWrapper className="p-6 max-w-4xl mx-auto space-y-6">
       <GlassCard>
-        <h1 className="text-2xl font-semibold text-white mb-2">Dashboard</h1>
+        <div className="flex items-center justify-between mb-2">
+          <h1 className="text-2xl font-semibold text-white">Dashboard</h1>
+          <NotificationBell />
+        </div>
 
         {clientsQuery.isLoading ? (
           <p className="text-white/70">Loading your clients...</p>

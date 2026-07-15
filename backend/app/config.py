@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     # Fernet key used to encrypt GBP OAuth tokens at rest (separate from SECRET_KEY)
     TOKEN_ENCRYPTION_KEY: str = ""
 
+    # AI provider layer
+    AI_PROVIDER: str = "anthropic"  # "anthropic" | "openai"
+    ANTHROPIC_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+    AI_MODEL_ONBOARDING: str = "claude-sonnet-5"
+    AI_MODEL_REVIEW_REPLY: str = "claude-sonnet-5"
+    AI_MODEL_AUDIT_INSIGHTS: str = "claude-sonnet-5"
+    RATE_LIMIT_AI_PER_HOUR: int = 50
+
     class Config:
         env_file = ".env"
 
