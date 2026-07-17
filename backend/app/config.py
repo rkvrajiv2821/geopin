@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     GBP_OAUTH_CLIENT_SECRET: str = ""
     GBP_OAUTH_REDIRECT_URI: str = ""
     GBP_API_BASE_URL: str = "https://mybusinessbusinessinformation.googleapis.com/v1"
+    # Reviews live on the legacy My Business API v4 host, not the Business
+    # Information API host above — Google never migrated reviews to the
+    # newer split API surface.
+    GBP_REVIEWS_API_BASE_URL: str = "https://mybusiness.googleapis.com/v4"
 
     # Fernet key used to encrypt GBP OAuth tokens at rest (separate from SECRET_KEY)
     TOKEN_ENCRYPTION_KEY: str = ""

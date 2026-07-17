@@ -181,7 +181,9 @@ async def sync_reviews(db: Session, current_user: User, gbp_location_id: int) ->
         access_token = await gbp_oauth_service.get_valid_access_token(
             db, location.client_business_id
         )
-        raw_reviews = await google_business.list_reviews(access_token, location.google_location_id)
+        raw_reviews = await google_business.list_reviews(
+            access_token, location.google_account_id, location.google_location_id
+        )
     except AppException:
         raise
     except Exception as exc:

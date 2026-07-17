@@ -44,6 +44,11 @@ from app.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.agency import Agency  # noqa: E402
 from app.models.client_business import ClientBusiness, ClientBusinessStatus  # noqa: E402
+from app.models.gbp_location import (  # noqa: E402
+    GbpLocation,
+    GbpSyncStatus,
+    GbpVerificationStatus,
+)
 from app.models.user import User, UserRole  # noqa: E402
 
 TEST_DB_URL = "sqlite:///:memory:"
@@ -198,3 +203,85 @@ def test_client_business_b(db, test_agency_b, test_agency_b_owner) -> ClientBusi
     db.commit()
     db.refresh(client_business)
     return client_business
+
+
+# ---------------------------------------------------------------------------
+# Additional roles on tenant A — used by AI-module tests (M4-M6) for
+# role-restriction assertions (e.g. agency_agent excluded from an endpoint
+# platform_admin/agency_owner/agency_admin may reach).
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def test_agency_agent(db, test_agency) -> User:
+    user = User(
+        email="agent@acme-agency.com",
+        hashed_password=hash_password("password123"),
+        full_name="Acme Agent",
+        role=UserRole.agency_agent,
+        agency_id=test_agency.id,
+        is_active=True,
+        is_verified=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@pytest.fixture
+def test_platform_admin(db) -> User:
+    user = User(
+        email="admin@geopin.com",
+        hashed_password=hash_password("password123"),
+        full_name="Platform Admin",
+        role=UserRole.platform_admin,
+        agency_id=None,
+        is_active=True,
+        is_verified=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+# ---------------------------------------------------------------------------
+# GbpLocation fixtures — Review/AuditReport/ReviewReply/AiOnboardingDraft all
+# hang off gbp_location_id or client_business_id, so most M4-M6 tests need at
+# least one connected, "complete" location to work with.
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def test_gbp_location(db, test_client_business) -> GbpLocation:
+    location = GbpLocation(
+        client_business_id=test_client_business.id,
+        google_location_id="locations/1",
+        google_account_id="accounts/1",
+        business_name="Joe's Pizza - Main St",
+        primary_category="Pizza Restaurant",
+        additional_categories=["Italian Restaurant", "Restaurant"],
+        verification_status=GbpVerificationStatus.verified,
+        is_primary=True,
+        sync_status=GbpSyncStatus.connected,
+    )
+    db.add(location)
+    db.commit()
+    db.refresh(location)
+    return location
+
+
+@pytest.fixture
+def test_gbp_location_b(db, test_client_business_b) -> GbpLocation:
+    location = GbpLocation(
+        client_business_id=test_client_business_b.id,
+        google_location_id="locations/2",
+        google_account_id="accounts/2",
+        business_name="Beta Biz - Main St",
+        primary_category="Cafe",
+        additional_categories=["Coffee Shop"],
+        verification_status=GbpVerificationStatus.verified,
+        is_primary=True,
+        sync_status=GbpSyncStatus.connected,
+    )
+    db.add(location)
+    db.commit()
+    db.refresh(location)
+    return location
