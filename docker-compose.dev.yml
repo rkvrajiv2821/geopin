@@ -1,0 +1,37 @@
+# docker-compose.dev.yml
+# Development override: hot-reload via bind mounts instead of built images.
+#
+# Usage:
+#   docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: builder
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./backend:/app
+    environment:
+      PYTHONUNBUFFERED: 1
+
+  frontend:
+    # Unset the production `build` (nginx multi-stage) from docker-compose.yml —
+    # dev runs straight off the node:20-alpine base image instead.
+    build: !reset null
+    image: node:20-alpine
+    working_dir: /app
+    # Host port comes from FRONTEND_PORT (see docker-compose.yml) so it can be
+    # remapped per-machine via .env without touching this file.
+    command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0 --port 80"]
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    depends_on:
+      - backend
+
+volumes:
+  frontend_node_modules:
